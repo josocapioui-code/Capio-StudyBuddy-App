@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Buddy App</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2f80ed">
+
+<style>
+body{
+margin:0;
+font-family:Arial, sans-serif;
+background:#dcdcdc;
+display:flex;
+justify-content:center;
+padding:30px 0;
+}
+
+.phone{
+width:360px;
+background:#f4f4f4;
+border-radius:25px;
+box-shadow:0 10px 30px rgba(0,0,0,0.25);
+overflow:hidden;
+}
+
+.header{
+background:linear-gradient(to right,#4a90e2,#2f6fb2);
+color:white;
+padding:20px;
+text-align:center;
+font-size:22px;
+font-weight:bold;
+}
+
+.container{
+padding:20px;
+}
+
+.section{
+margin-bottom:20px;
+}
+
+.section h3{
+text-align:center;
+font-weight:bold;
+color:#444;
+margin-bottom:10px;
+}
+
+input, select{
+width:100%;
+padding:12px;
+border-radius:8px;
+border:1px solid #ccc;
+margin-bottom:10px;
+box-sizing:border-box;
+font-size:14px;
+}
+
+.add-btn{
+background:#357ABD;
+color:white;
+border:none;
+padding:10px;
+border-radius:8px;
+cursor:pointer;
+width:100%;
+}
+
+.task-box{
+background:white;
+padding:10px;
+border-radius:12px;
+box-shadow:0 3px 8px rgba(0,0,0,0.1);
+display:none;
+}
+
+.task-item{
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:8px 0;
+border-bottom:1px solid #eee;
+}
+
+.task-item:last-child{
+border-bottom:none;
+}
+
+.task-item span{
+flex:1;
+}
+
+.task-item button{
+background:#357ABD;
+color:white;
+border:none;
+padding:6px 10px;
+border-radius:6px;
+margin-left:5px;
+cursor:pointer;
+font-size:12px;
+}
+
+.done{
+text-decoration:line-through;
+opacity:0.6;
+}
+
+.clear-container{
+text-align:center;
+margin-top:20px;
+}
+
+.clear-btn{
+background:#5f6f85;
+color:white;
+border:none;
+padding:10px 25px;
+border-radius:8px;
+cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="phone">
+<div class="header">Study Buddy</div>
+
+<div class="container">
+
+<div class="section">
+<h3>Add Subject</h3>
+<input type="text" id="subjectInput" placeholder="Enter subject">
+<button class="add-btn" onclick="addSubject()">Add</button>
+</div>
+
+<div class="section">
+<h3>Select Subject</h3>
+<select id="subjectSelect" onchange="displayTasks()">
+<option value="">Choose a Subject</option>
+</select>
+</div>
+
+<div class="section">
+<h3>Tasks</h3>
+<input type="text" id="taskInput" placeholder="Enter task">
+<button class="add-btn" onclick="addTask()">Add Task</button>
+
+<div class="task-box" id="taskList"></div>
+</div>
+
+<div class="clear-container">
+<button class="clear-btn" onclick="clearAll()">Clear All Tasks</button>
+</div>
+
+</div>
+</div>
+
+<script>
+let subjects=JSON.parse(localStorage.getItem("studyBuddy"))||{};
+function save(){
+localStorage.setItem("studyBuddy",JSON.stringify(subjects));
+}
+function addSubject(){
+let input=document.getElementById("subjectInput");
+let name=input.value.trim();
+if(name==="")return;
+if(!subjects[name])subjects[name]=[];
+save();
+input.value="";
+updateSubjects();
+}
+function updateSubjects(){
+let select=document.getElementById("subjectSelect");
+select.innerHTML='<option value="">Choose a Subject</option>';
+for(let sub in subjects){
+let option=document.createElement("option");
+option.value=sub;
+option.textContent=sub;
+select.appendChild(option);
+}
+}
+function addTask(){
+let subject=document.getElementById("subjectSelect").value;
+let taskInput=document.getElementById("taskInput");
+let task=taskInput.value.trim();
+if(subject===""||task==="")return;
+subjects[subject].push({name:task,done:false});
+save();
+taskInput.value="";
+displayTasks();
+}
+function displayTasks(){
+let subject=document.getElementById("subjectSelect").value;
+let taskList=document.getElementById("taskList");
+taskList.innerHTML="";
+if(subject===""||!subjects[subject]||subjects[subject].length===0){
+taskList.style.display="none";
+return;
+}
+taskList.style.display="block";
+subjects[subject].forEach((task,index)=>{
+let div=document.createElement("div");
+div.className="task-item";
+let span=document.createElement("span");
+span.textContent=task.name;
+if(task.done)span.classList.add("done");
+let doneBtn=document.createElement("button");
+doneBtn.textContent="Done";
+doneBtn.onclick=function(){
+subjects[subject][index].done=!subjects[subject][index].done;
+save();
+displayTasks();
+};
+let deleteBtn=document.createElement("button");
+deleteBtn.textContent="Delete";
+deleteBtn.onclick=function(){
+subjects[subject].splice(index,1);
+save();
+displayTasks();
+};
+div.appendChild(span);
+div.appendChild(doneBtn);
+div.appendChild(deleteBtn);
+taskList.appendChild(div);
+});
+}
+function clearAll(){
+let subject=document.getElementById("subjectSelect").value;
+if(subject==="")return;
+subjects[subject]=[];
+save();
+displayTasks();
+}
+updateSubjects();
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('service-worker.js')
+      .then(function() {
+        console.log("Service Worker Registered");
+      });
+  }
+</script>
+</body>
+</html>
